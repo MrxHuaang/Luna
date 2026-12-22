@@ -1,8 +1,8 @@
-# Luna · Pereira
+# Luna
 
 [Descargar Luna.apk](https://github.com/MrxHuaang/Luna/releases/latest/download/Luna.apk)
 
-Aplicación personal para el intercomunicador Y12 Pro en Android 12 o posterior. Reproduce un saludo local al conectar el casco y permite ajustar tres bandas de ecualización. Funciona sin internet.
+Aplicación personal para el intercomunicador Y12 Pro en Android 12 o posterior. Reproduce un saludo local al conectar el casco y permite ajustar tres bandas de ecualización. La curva muestra los ajustes elegidos para graves, medios y agudos. Funciona sin internet.
 
 <img src="preview.png" width="300" alt="Pantalla de Luna con controles de sonido">
 

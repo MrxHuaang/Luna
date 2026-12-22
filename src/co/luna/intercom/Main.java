@@ -16,6 +16,7 @@ public class Main extends Activity {
  Handler h=new Handler(Looper.getMainLooper());
  MediaPlayer player;
  LinearLayout content,nav;
+ ResponseCurve curve;
  ScrollView scroll;
  TextView status,heading,caption,action,info,play;
  Typeface display,body;
@@ -51,7 +52,7 @@ public class Main extends Activity {
   s.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(key,on).apply();update();});
  }
  void slider(String name,String key,int min,int max,int def){
-  LinearLayout l=row();l.setMinimumHeight(dp(64));label(l,name,16,500,ink,false).setWidth(dp(70));
+  LinearLayout l=row();l.setMinimumHeight(dp(69));label(l,name,16,500,ink,false).setWidth(dp(70));
   SeekBar bar=new Dial(this);bars.add(bar);bar.setContentDescription(name);bar.setMax(max-min);bar.setProgress(p.getInt(key,def)-min);
   l.addView(bar,new LinearLayout.LayoutParams(0,dp(48),1));
   TextView val=label(l,"",14,600,blue,false);val.setWidth(dp(57));val.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
@@ -64,8 +65,8 @@ public class Main extends Activity {
    }
   };bar.setOnSeekBarChangeListener(hook);hook.onProgressChanged(bar,bar.getProgress(),false);
  }
- void update(){if(Monitor.running)startService(new Intent(this,Monitor.class));}
- void stopPlayer(){if(player!=null){player.release();player=null;}if(play!=null)play.setText("Reproducir en la salida actual");}
+ void update(){if(curve!=null)curve.invalidate();if(Monitor.running)startService(new Intent(this,Monitor.class));}
+ void stopPlayer(){if(player!=null){player.release();player=null;}if(play!=null)play.setText("Escuchar saludo");}
  void enable(){
   if(checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=0){Toast.makeText(this,"Permite Dispositivos cercanos para reconocer tu Y12 Pro.",Toast.LENGTH_LONG).show();return;}
   p.edit().putBoolean("auto",true).apply();startForegroundService(new Intent(this,Monitor.class));
@@ -78,11 +79,12 @@ public class Main extends Activity {
  }
  final int[][] profiles={{2,1,-2},{0,0,0},{4,0,-1},{-1,3,1}};
  void selectPreset(){
+  if(curve!=null)curve.invalidate();
   if(page!=0 || presets==null)return;
   int[] values={p.getInt("bass",2),p.getInt("mid",1),p.getInt("high",-2)};
   for(int j=0;j<presets.getChildCount();j++){
    TextView v=(TextView)presets.getChildAt(j);boolean selected=Arrays.equals(values,profiles[j]);
-   v.setBackground(box(selected?white:0,24));v.setSelected(selected);v.setTextColor(selected?ink:sub);
+   v.setBackground(box(selected?ink:0,24));v.setSelected(selected);v.setTextColor(selected?white:sub);
   }
  }
  void choose(int i){
@@ -105,28 +107,37 @@ public class Main extends Activity {
   action.setVisibility(page==2||!live?View.VISIBLE:View.GONE);
   if(page==0){
    heading.setText("Y12 Pro");
-   caption.setText(!live?"Intercomunicador":Monitor.linked?"Conectado":!bt?"Bluetooth apagado  ›":"Esperando conexión");
+   caption.setText(!live?"Intercomunicador":Monitor.linked?"Conectado":!bt?"Bluetooth apagado":"Esperando conexión");
    info.setText(Monitor.linked?Monitor.eqState:"");info.setVisibility(Monitor.linked?View.VISIBLE:View.GONE);
   }else if(page==1)caption.setText(p.getBoolean("voice",true)?"Paisa  ·  "+p.getInt("delay",4)+" s de espera":"Saludo desactivado");
   else caption.setText(live?"Detección automática activa":"Detección en pausa");
  }
  void render(int index){
-  page=index;stopPlayer();bars.clear();presets=null;content.removeAllViews();nav.removeAllViews();scroll.scrollTo(0,0);
-  LinearLayout top=row();label(top,"Luna",26,600,ink,true);status=label(top,"",14,500,blue,false);
-  status.setMinHeight(dp(44));status.setOnClickListener(v->render(2));gap(12);
-  LinearLayout hero=stack(true);hero.setBackground(box(ink,24));hero.setClipToOutline(true);
-  FrameLayout frame=new FrameLayout(this);frame.setBackground(box(ink,24));frame.setClipToOutline(true);
-  frame.addView(new Night(this),-1,-1);
-  hero.setBackground(null);hero.setGravity(Gravity.BOTTOM);hero.setPadding(dp(22),dp(111),dp(16),dp(22));hero.setMinimumHeight(dp(239));
-  frame.addView(hero,-1,-2);content.addView(frame,-1,-2);
-  heading=label(hero,new String[]{"Y12 Pro","Hola, Juan.\n¿Listo para rodar?","Luna"}[index],index==1?33:44,550,white,false);
-  heading.setLineSpacing(0,.95f);heading.setPadding(0,0,0,dp(6));
-  caption=label(hero,"",15,500,white,false);
-  if(index==0)frame.setOnClickListener(v->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
+  page=index;stopPlayer();curve=null;bars.clear();presets=null;content.removeAllViews();nav.removeAllViews();scroll.scrollTo(0,0);
+  LinearLayout top=row();
+  ImageView logo=new ImageView(this);logo.setBackground(box(0xff1b1825,10));logo.setImageResource(R.drawable.emblem);top.addView(logo,dp(34),dp(34));
+  label(top,"Luna",25,620,ink,true).setPadding(dp(9),0,0,0);status=label(top,"",14,530,sub,false);
+  status.setMinHeight(dp(48));status.setOnClickListener(v->render(2));gap(17);
+  LinearLayout panel=stack(true);panel.setPadding(dp(20),dp(18),dp(20),dp(17));panel.setBackground(box(0xffeae6f8,24));
+  content.addView(panel,-1,-2);
+  LinearLayout head=stack(false);panel.addView(head,-1,-2);
+  heading=label(head,new String[]{"Y12 Pro","Hola, Juan.\n¿Listo para rodar?","Ajustes"}[index],index==1?30:34,570,ink,true);
+  if(index==0){
+   ImageView bt=new ImageView(this);bt.setImageResource(R.drawable.bluetooth);bt.setBackground(box(0x99ffffff,24));bt.setPadding(dp(10),dp(10),dp(10),dp(10));head.addView(bt,dp(42),dp(42));
+   panel.setOnClickListener(v->startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
+   panel.setContentDescription("Y12 Pro. Abrir ajustes de Bluetooth"); 
+  }
+  caption=label(panel,"",15,500,0xff504861,false);
+  caption.setPadding(0,dp(2),0,dp(3));
+  if(index==0){curve=new ResponseCurve(this);panel.addView(curve,-1,dp(140));}
+  if(index==1){panel.addView(new VoicePrint(this),-1,dp(86));}
   action=link("",v->change());
+  action.setCompoundDrawables(null,null,null,null);action.setBackground(box(ink,26));
+  action.setTextColor(white);action.setGravity(Gravity.CENTER);
+  LinearLayout.LayoutParams activation=new LinearLayout.LayoutParams(-1,dp(50));activation.topMargin=dp(14);activation.bottomMargin=dp(5);action.setLayoutParams(activation);
   if(page==0){
    gap(18);toggle("Ecualizador","eq");info=label(content,"",14,450,sub,false);gap(13);
-   presets=row();presets.setPadding(dp(4),dp(4),dp(4),dp(4));presets.setBackground(box(0xffe1e1e8,26));
+   presets=row();presets.setPadding(dp(4),dp(4),dp(4),dp(4));presets.setBackground(box(0xffebebef,26));
    String[] names={"Ruta","Plano","Bajos","Voz"};
    for(int i=0;i<4;i++){
     int j=i;TextView choice=label(presets,names[i],14,600,ink,true);
@@ -136,7 +147,7 @@ public class Main extends Activity {
    slider("Graves","bass",-6,6,2);rule();slider("Medios","mid",-6,6,1);rule();slider("Agudos","high",-6,6,-2);
   }else if(page==1){
    gap(17);toggle("Saludo al conectar","voice");rule();slider("Espera","delay",1,15,4);rule();
-   play=link("Reproducir en la salida actual",v->{if(player!=null){stopPlayer();return;}player=MediaPlayer.create(this,R.raw.saludo);if(player!=null){play.setText("Detener saludo");player.setOnCompletionListener(m->stopPlayer());player.start();}});
+   play=link("Escuchar saludo",v->{if(player!=null){stopPlayer();return;}player=MediaPlayer.create(this,R.raw.saludo);if(player!=null){play.setText("Detener saludo");player.setOnCompletionListener(m->stopPlayer());player.start();}});
    
   }else{
    rule();if(Build.VERSION.SDK_INT>=33){link("Botón de acceso rápido",v->{
@@ -155,7 +166,7 @@ public class Main extends Activity {
  public void onPause(){h.removeCallbacks(tick);stopPlayer();super.onPause();}
  public void onCreate(Bundle state){
   super.onCreate(state);p=getSharedPreferences("luna",0);body=getResources().getFont(R.font.instrumentsans);display=getResources().getFont(R.font.funneldisplay);
-  FrameLayout root=new FrameLayout(this);scroll=new ScrollView(this);content=stack(true);content.setPadding(dp(20),dp(11),dp(20),0);
+  FrameLayout root=new FrameLayout(this);scroll=new ScrollView(this);content=stack(true);content.setPadding(dp(20),dp(15),dp(20),0);
   scroll.addView(content);root.addView(scroll,-1,-1);nav=stack(false);nav.setBackground(box(0xff15161a,36));
   FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);params.setMargins(dp(23),0,dp(23),dp(11));root.addView(nav,params);
   if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{Insets ins=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(ins.left,ins.top,ins.right,ins.bottom);return i;});
